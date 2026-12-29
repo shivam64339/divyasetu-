@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-slate-100 font-sans text-slate-900 antialiased; }
+
+/* Exemplary visible focus for keyboard navigation */
+:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* High-contrast theme: applied on the app root via data attribute */
+[data-contrast="high"] { background: #000; color: #fff; }
+[data-contrast="high"] .card { background: #000; color: #fff; border: 2px solid #fff; }
+[data-contrast="high"] .muted { color: #fde68a; }
+[data-contrast="high"] button, [data-contrast="high"] select,
+[data-contrast="high"] input, [data-contrast="high"] textarea {
+  background: #000; color: #fff; border: 2px solid #fff;
+}
+[data-contrast="high"] :focus-visible { outline-color: #facc15; }
+
+/* Respect reduced-motion, both OS setting and in-app toggle */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+[data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+html { scroll-behavior: smooth; }

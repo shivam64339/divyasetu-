@@ -1,0 +1,301 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import SettingsBar from "./components/SettingsBar";
+import { SERVICES } from "./data/content";
+import { t } from "./i18n";
+import {
+  parseSettings, FONT_SCALE, speechLang, type AccessibilitySettings,
+} from "./lib/settings";
+import {
+  parseChecklist, toggleItem, progressPercent, overallProgress, type ChecklistState,
+} from "./lib/checklist";
+import { CAMPUS_LOCATIONS, findRoute, type RouteResult } from "./lib/routes";
+
+interface HelpRequest { name: string; location: string; type: string; contact: string; at: string }
+
+const SETTINGS_KEY = "divyasetu-settings";
+const CHECKLIST_KEY = "divyasetu-checklist";
+const HELP_KEY = "divyasetu-help-requests";
+
+function loadHelp(): HelpRequest[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(HELP_KEY) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch { return []; }
+}
+
+export default function App() {
+  const [settings, setSettings] = useState<AccessibilitySettings>(() =>
+    parseSettings(localStorage.getItem(SETTINGS_KEY)));
+  const [checklist, setChecklist] = useState<ChecklistState>(() =>
+    parseChecklist(localStorage.getItem(CHECKLIST_KEY)));
+  const [from, setFrom] = useState("gate");
+  const [to, setTo] = useState("library");
+  const [route, setRoute] = useState<RouteResult | null>(null);
+  const [help, setHelp] = useState<HelpRequest[]>(loadHelp);
+  const [form, setForm] = useState({ name: "", location: "", type: 0, contact: "" });
+  const [announce, setAnnounce] = useState("");
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+
+  const lang = settings.language;
+  const s = t(lang);
+  const overall = useMemo(() => overallProgress(checklist, SERVICES), [checklist]);
+  const locName = (id: string) => {
+    const loc = CAMPUS_LOCATIONS.find((l) => l.id === id);
+    return loc ? (lang === "hi" ? loc.nameHi : loc.nameEn) : id;
+  };
+
+  useEffect(() => { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }, [settings]);
+  useEffect(() => { localStorage.setItem(CHECKLIST_KEY, JSON.stringify(checklist)); }, [checklist]);
+  useEffect(() => { localStorage.setItem(HELP_KEY, JSON.stringify(help)); }, [help]);
+  useEffect(() => { document.documentElement.lang = lang === "hi" ? "hi" : "en"; }, [lang]);
+
+  function speak(text: string) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = speechLang(lang);
+    const voice = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith(lang === "hi" ? "hi" : "en"));
+    if (voice) u.voice = voice;
+    window.speechSynthesis.speak(u);
+  }
+  function stopSpeaking() { window.speechSynthesis?.cancel(); }
+
+  function startVoiceInput() {
+    const w = window as unknown as Record<string, unknown>;
+    const Ctor = (w.SpeechRecognition ?? w.webkitSpeechRecognition) as
+      (new () => Record<string, unknown>) | undefined;
+    if (!Ctor) { setAnnounce(s.voiceUnsupported); return; }
+    const rec = new Ctor() as {
+      lang: string; interimResults: boolean;
+      onresult: ((e: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void) | null;
+      onend: (() => void) | null; onerror: (() => void) | null;
+      start: () => void; stop: () => void;
+    };
+    rec.lang = speechLang(lang);
+    rec.interimResults = false;
+    rec.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      setForm((f) => ({ ...f, location: transcript }));
+      setAnnounce(transcript);
+    };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => { setListening(false); setAnnounce(s.voiceUnsupported); };
+    recognitionRef.current = rec;
+    setListening(true);
+    setAnnounce(s.listening);
+    rec.start();
+  }
+
+  const card = "card rounded-xl bg-white p-5 shadow";
+  const bigBtn = "min-h-[52px] rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white";
+  const input = "min-h-[52px] w-full rounded-lg border border-slate-400 px-4 py-3";
+
+  return (
+    <div
+      data-contrast={settings.highContrast ? "high" : "normal"}
+      data-motion={settings.reducedMotion ? "reduced" : "normal"}
+      style={{ fontSize: `${FONT_SCALE[settings.fontSize]}rem` }}
+      className="min-h-screen"
+    >
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:bg-white focus:px-4 focus:py-2 focus:text-blue-800">
+        {s.skip}
+      </a>
+      <div aria-live="polite" className="sr-only">{announce}</div>
+
+      <header className="mx-auto max-w-5xl px-4 pt-6">
+        <h1 className="text-3xl font-bold">DivyaSetu <span lang="hi">दिव्यसेतु</span></h1>
+        <p className="muted mt-1 text-slate-700">{s.tagline}</p>
+        <p className="mt-3 max-w-3xl">{s.intro}</p>
+        <div className="mt-4">
+          <SettingsBar settings={settings} onChange={setSettings} />
+        </div>
+        <nav aria-label="Sections" className="mt-4 flex flex-wrap gap-2">
+          {[["#dashboard", s.dashboard], ["#services", s.services], ["#routes", s.routes], ["#help", s.help]].map(([href, label]) => (
+            <a key={href} href={href} className="rounded-lg border border-slate-400 px-4 py-2 font-medium">{label}</a>
+          ))}
+        </nav>
+      </header>
+
+      <main id="main" className="mx-auto max-w-5xl space-y-8 px-4 py-8">
+        <section id="dashboard" aria-labelledby="dashboard-h" className={card}>
+          <h2 id="dashboard-h" className="text-2xl font-bold">{s.dashboard}</h2>
+          <p className="mt-3">
+            {s.checklistProgress}: <strong>{overall.done}/{overall.total}</strong> {s.documentsReady} ({overall.percent}%)
+          </p>
+          <div role="progressbar" aria-valuenow={overall.percent} aria-valuemin={0} aria-valuemax={100}
+            aria-label={s.checklistProgress} className="mt-2 h-4 w-full rounded bg-slate-200">
+            <div className="h-4 rounded bg-blue-700" style={{ width: `${overall.percent}%` }} />
+          </div>
+          <p className="muted mt-3 text-slate-700">
+            {s.settingsSummary}: {lang === "hi" ? "हिंदी" : "English"} · {s.fontSize}: {settings.fontSize} · {s.contrast}: {settings.highContrast ? s.on : s.off} · {s.motion}: {settings.reducedMotion ? s.on : s.off}
+          </p>
+          <button type="button" className={`${bigBtn} mt-4`} onClick={() => speak(`${s.intro} ${s.checklistProgress}: ${overall.done} / ${overall.total}`)}>
+            🔊 {s.listen}
+          </button>{" "}
+          <button type="button" className="min-h-[52px] rounded-lg border border-slate-400 px-5 py-3 font-semibold" onClick={stopSpeaking}>
+            {s.stop}
+          </button>
+        </section>
+
+        <section id="services" aria-labelledby="services-h">
+          <h2 id="services-h" className="text-2xl font-bold">{s.services}</h2>
+          <p className="muted mt-1 text-slate-700">{s.servicesNote}</p>
+          <div className="mt-4 space-y-5">
+            {SERVICES.map((svc) => {
+              const pct = progressPercent(checklist, svc.documents.map((d) => d.id));
+              const readText = [svc.title[lang], svc.summary[lang], s.eligibility, svc.eligibility[lang],
+                s.steps, ...svc.steps.map((st) => st[lang]), s.where, svc.where[lang]].join(". ");
+              return (
+                <article key={svc.id} className={card} aria-labelledby={`${svc.id}-h`}>
+                  <h3 id={`${svc.id}-h`} className="text-xl font-bold">{svc.title[lang]}</h3>
+                  <p className="mt-2">{svc.summary[lang]}</p>
+                  <h4 className="mt-4 font-bold">{s.eligibility}</h4>
+                  <p>{svc.eligibility[lang]}</p>
+                  <h4 className="mt-4 font-bold">{s.steps}</h4>
+                  <ol className="list-decimal space-y-1 pl-6">
+                    {svc.steps.map((st, i) => <li key={i}>{st[lang]}</li>)}
+                  </ol>
+                  <h4 className="mt-4 font-bold">{s.documents} ({pct}%)</h4>
+                  <ul className="space-y-2">
+                    {svc.documents.map((doc) => (
+                      <li key={doc.id}>
+                        <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-lg border border-slate-300 px-3 py-2">
+                          <input type="checkbox" className="h-6 w-6 shrink-0"
+                            checked={!!checklist[doc.id]}
+                            onChange={() => setChecklist((c) => toggleItem(c, doc.id))} />
+                          <span>{doc.label[lang]}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  <h4 className="mt-4 font-bold">{s.where}</h4>
+                  <p>{svc.where[lang]}</p>
+                  <button type="button" className={`${bigBtn} mt-4`} onClick={() => speak(readText)}>
+                    🔊 {s.listen}: {svc.title[lang]}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section id="routes" aria-labelledby="routes-h" className={card}>
+          <h2 id="routes-h" className="text-2xl font-bold">{s.routes}</h2>
+          <p className="muted mt-1 text-slate-700">{s.routesNote}</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="from" className="mb-1 block font-semibold">{s.from}</label>
+              <select id="from" className={input} value={from} onChange={(e) => setFrom(e.target.value)}>
+                {CAMPUS_LOCATIONS.map((l) => <option key={l.id} value={l.id}>{lang === "hi" ? l.nameHi : l.nameEn}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="to" className="mb-1 block font-semibold">{s.to}</label>
+              <select id="to" className={input} value={to} onChange={(e) => setTo(e.target.value)}>
+                {CAMPUS_LOCATIONS.map((l) => <option key={l.id} value={l.id}>{lang === "hi" ? l.nameHi : l.nameEn}</option>)}
+              </select>
+            </div>
+          </div>
+          <button type="button" className={`${bigBtn} mt-4`}
+            onClick={() => {
+              const r = findRoute(from, to);
+              setRoute(r);
+              if (r) setAnnounce(`${s.routeSummary}: ${r.path.map(locName).join(" → ")}. ${r.totalDistanceM} ${s.metres}. ${r.fullyStepFree ? s.fullyStepFree : s.notStepFree}`);
+            }}>
+            {s.planRoute}
+          </button>
+          {route && (
+            <div className="mt-4" aria-live="polite">
+              <p><strong>{s.routeSummary}:</strong> {route.path.map(locName).join(" → ")}</p>
+              <p>{route.totalDistanceM} {s.metres} · {route.fullyStepFree ? `✅ ${s.fullyStepFree}` : `⚠️ ${s.notStepFree}`}</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-6">
+                {route.segments.map((seg, i) => (
+                  <li key={i}>{locName(route.path[i])} → {locName(route.path[i + 1])}: {seg.distanceM} {s.metres} — {lang === "hi" ? seg.noteHi : seg.noteEn}</li>
+                ))}
+              </ol>
+              <button type="button" className={`${bigBtn} mt-3`}
+                onClick={() => speak(`${s.routeSummary}: ${route.path.map(locName).join(", ")}. ${route.totalDistanceM} ${s.metres}. ${route.fullyStepFree ? s.fullyStepFree : s.notStepFree}`)}>
+                🔊 {s.listen}
+              </button>
+            </div>
+          )}
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+            {CAMPUS_LOCATIONS.map((l) => (
+              <li key={l.id} className="rounded-lg border border-slate-300 p-3">
+                <strong>{lang === "hi" ? l.nameHi : l.nameEn}</strong>
+                <span className="muted block text-slate-700">
+                  {s.ramp}: {l.ramp ? s.yes : s.no} · {s.lift}: {l.lift ? s.yes : s.no} · {s.washroom}: {l.accessibleWashroom ? s.yes : s.no}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="help" aria-labelledby="help-h" className={card}>
+          <h2 id="help-h" className="text-2xl font-bold">{s.help}</h2>
+          <p className="muted mt-1 text-slate-700">{s.helpNote}</p>
+          <form className="mt-4 grid gap-4 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const req: HelpRequest = {
+                name: form.name.trim(), location: form.location.trim(),
+                type: s.helpTypes[form.type], contact: form.contact.trim(),
+                at: new Date().toISOString(),
+              };
+              if (!req.name || !req.location) return;
+              setHelp((h) => [req, ...h]);
+              setForm({ name: "", location: "", type: 0, contact: "" });
+              setAnnounce(s.submitHelp);
+            }}>
+            <div>
+              <label htmlFor="h-name" className="mb-1 block font-semibold">{s.name}</label>
+              <input id="h-name" className={input} required value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" />
+            </div>
+            <div>
+              <label htmlFor="h-location" className="mb-1 block font-semibold">{s.location}</label>
+              <div className="flex gap-2">
+                <input id="h-location" className={input} required value={form.location}
+                  onChange={(e) => setForm({ ...form, location: e.target.value })} />
+                <button type="button" className="min-h-[52px] shrink-0 rounded-lg border border-slate-400 px-4 font-semibold"
+                  aria-pressed={listening} onClick={startVoiceInput}>
+                  🎙️ {listening ? s.listening : s.voice}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="h-type" className="mb-1 block font-semibold">{s.helpType}</label>
+              <select id="h-type" className={input} value={form.type}
+                onChange={(e) => setForm({ ...form, type: Number(e.target.value) })}>
+                {s.helpTypes.map((h, i) => <option key={h} value={i}>{h}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="h-contact" className="mb-1 block font-semibold">{s.contact}</label>
+              <input id="h-contact" className={input} type="tel" value={form.contact}
+                onChange={(e) => setForm({ ...form, contact: e.target.value })} autoComplete="tel" />
+            </div>
+            <button type="submit" className={`${bigBtn} sm:col-span-2`}>{s.submitHelp}</button>
+          </form>
+          {help.length > 0 && (
+            <div className="mt-5">
+              <h3 className="font-bold">{s.savedRequests}</h3>
+              <ul className="mt-2 space-y-2">
+                {help.map((h, i) => (
+                  <li key={i} className="rounded-lg border border-slate-300 p-3">
+                    <strong>{h.name}</strong> — {h.type} · {h.location}{h.contact ? ` · ${h.contact}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      </main>
+
+      <footer className="mx-auto max-w-5xl px-4 pb-10">
+        <p className="muted text-slate-700">{s.footer}</p>
+      </footer>
+    </div>
+  );
+}
