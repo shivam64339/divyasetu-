@@ -8,10 +8,10 @@ interface Props {
 
 export default function SettingsBar({ settings, onChange }: Props) {
   const s = t(settings.language);
-  const btn = "min-h-[48px] rounded-lg border border-slate-400 px-4 py-2 font-medium";
-  const active = "bg-blue-700 text-white";
+  const btn = "min-h-[48px] rounded-full border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-800 shadow-sm transition hover:border-blue-500 hover:text-blue-800";
+  const active = "border-blue-700 bg-gradient-to-r from-blue-700 to-indigo-600 text-white hover:text-white";
   return (
-    <section aria-label={s.settingsSummary} className="card rounded-xl bg-white p-4 shadow">
+    <section aria-label={s.settingsSummary} className="card rounded-3xl bg-white/95 p-4 text-slate-900 shadow-lg">
       <div className="flex flex-wrap items-center gap-4">
         <div role="group" aria-label={s.language} className="flex gap-2">
           {(["en", "hi"] as Language[]).map((l) => (

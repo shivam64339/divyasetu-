@@ -120,9 +120,9 @@ export default function App() {
     rec.start();
   }
 
-  const card = "card rounded-xl bg-white p-5 shadow";
-  const bigBtn = "min-h-[52px] rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white";
-  const input = "min-h-[52px] w-full rounded-lg border border-slate-400 px-4 py-3";
+  const card = "card rounded-3xl bg-white p-6 shadow-lg shadow-slate-200/70 ring-1 ring-slate-200/80 transition hover:shadow-xl";
+  const bigBtn = "min-h-[52px] rounded-2xl bg-gradient-to-r from-blue-700 to-indigo-600 px-6 py-3 font-semibold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-800 hover:to-indigo-700 active:scale-[0.98]";
+  const input = "min-h-[52px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 shadow-sm transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100";
 
   return (
     <div
@@ -136,29 +136,30 @@ export default function App() {
       </a>
       <div aria-live="polite" className="sr-only">{announce}</div>
 
-      <header className="mx-auto max-w-5xl px-4 pt-6">
-        <h1 className="text-3xl font-bold">DivyaSetu <span lang="hi">दिव्यसेतु</span></h1>
-        <p className="muted mt-1 text-slate-700">{s.tagline}</p>
-        <p className="mt-3 max-w-3xl">{s.intro}</p>
+      <header className="mx-auto max-w-5xl px-4 pt-6"><div className="hero overflow-hidden rounded-[2rem] bg-gradient-to-br from-blue-800 via-indigo-700 to-violet-700 p-6 text-white shadow-xl shadow-indigo-600/25 sm:p-8">
+        <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">DivyaSetu <span lang="hi">दिव्यसेतु</span></h1>
+        <p className="mt-2 text-lg font-medium text-blue-100">{s.tagline}</p>
+        <p className="mt-3 max-w-3xl leading-relaxed text-blue-50">{s.intro}</p>
         <div className="mt-4">
           <SettingsBar settings={settings} onChange={setSettings} />
         </div>
         <nav aria-label="Sections" className="mt-4 flex flex-wrap gap-2">
           {[["#dashboard", s.dashboard], ["#services", s.services], ["#gemini", "Gemini se samjhao"], ["#routes", s.routes], ["#help", s.help]].map(([href, label]) => (
-            <a key={href} href={href} className="rounded-lg border border-slate-400 px-4 py-2 font-medium">{label}</a>
+            <a key={href} href={href} className="rounded-full bg-white/15 px-4 py-2 font-semibold text-white ring-1 ring-white/30 backdrop-blur transition hover:bg-white hover:text-indigo-800">{label}</a>
           ))}
         </nav>
+        </div>
       </header>
 
       <main id="main" className="mx-auto max-w-5xl space-y-8 px-4 py-8">
         <section id="dashboard" aria-labelledby="dashboard-h" className={card}>
-          <h2 id="dashboard-h" className="text-2xl font-bold">{s.dashboard}</h2>
+          <h2 id="dashboard-h" className="text-2xl font-extrabold tracking-tight text-slate-900">{s.dashboard}</h2>
           <p className="mt-3">
             {s.checklistProgress}: <strong>{overall.done}/{overall.total}</strong> {s.documentsReady} ({overall.percent}%)
           </p>
           <div role="progressbar" aria-valuenow={overall.percent} aria-valuemin={0} aria-valuemax={100}
-            aria-label={s.checklistProgress} className="mt-2 h-4 w-full rounded bg-slate-200">
-            <div className="h-4 rounded bg-blue-700" style={{ width: `${overall.percent}%` }} />
+            aria-label={s.checklistProgress} className="mt-2 h-4 w-full overflow-hidden rounded-full bg-slate-200">
+            <div className="h-4 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 transition-all" style={{ width: `${overall.percent}%` }} />
           </div>
           <p className="muted mt-3 text-slate-700">
             {s.settingsSummary}: {lang === "hi" ? "हिंदी" : "English"} · {s.fontSize}: {settings.fontSize} · {s.contrast}: {settings.highContrast ? s.on : s.off} · {s.motion}: {settings.reducedMotion ? s.on : s.off}
@@ -172,7 +173,7 @@ export default function App() {
         </section>
 
         <section id="services" aria-labelledby="services-h">
-          <h2 id="services-h" className="text-2xl font-bold">{s.services}</h2>
+          <h2 id="services-h" className="text-2xl font-extrabold tracking-tight text-slate-900">{s.services}</h2>
           <p className="muted mt-1 text-slate-700">{s.servicesNote}</p>
           <div className="mt-4 space-y-5">
             {SERVICES.map((svc) => {
@@ -213,8 +214,8 @@ export default function App() {
           </div>
         </section>
 
-        <section id="gemini" aria-labelledby="gemini-h" className={card}>
-          <h2 id="gemini-h" className="text-2xl font-bold">✨ Gemini se samjhao</h2>
+        <section id="gemini" aria-labelledby="gemini-h" className={`${card} gemini-card`}>
+          <h2 id="gemini-h" className="text-2xl font-extrabold tracking-tight text-slate-900">✨ Gemini se samjhao</h2>
           <p className="muted mt-1 text-slate-700">
             {lang === "hi"
               ? "Kisi bhi guide ke baare me apna sawaal poochho — Google Gemini API use karke DivyaSetu use aasan shabdon me, step-by-step samjhayega. Jawab sun bhi sakte ho."
@@ -273,7 +274,7 @@ export default function App() {
         </section>
 
         <section id="routes" aria-labelledby="routes-h" className={card}>
-          <h2 id="routes-h" className="text-2xl font-bold">{s.routes}</h2>
+          <h2 id="routes-h" className="text-2xl font-extrabold tracking-tight text-slate-900">{s.routes}</h2>
           <p className="muted mt-1 text-slate-700">{s.routesNote}</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
@@ -325,7 +326,7 @@ export default function App() {
         </section>
 
         <section id="help" aria-labelledby="help-h" className={card}>
-          <h2 id="help-h" className="text-2xl font-bold">{s.help}</h2>
+          <h2 id="help-h" className="text-2xl font-extrabold tracking-tight text-slate-900">{s.help}</h2>
           <p className="muted mt-1 text-slate-700">{s.helpNote}</p>
           <form className="mt-4 grid gap-4 sm:grid-cols-2"
             onSubmit={(e) => {
