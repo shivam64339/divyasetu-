@@ -59,3 +59,39 @@ describe("route planner", () => {
     expect(findRoute("gate", "nowhere")).toBeNull();
   });
 });
+
+import { buildGeminiPrompt, parseGeminiResponse, explainWithGemini, GEMINI_ENDPOINT } from "./gemini";
+
+describe("gemini integration", () => {
+  it("builds a grounded Hindi prompt that forbids inventing official facts", () => {
+    const p = buildGeminiPrompt("UDID ke liye kya karu?", "Guide: UDID card steps.", "hi");
+    expect(p).toContain("simple Hindi");
+    expect(p).toContain("Never invent fees, deadlines");
+    expect(p).toContain("UDID ke liye kya karu?");
+  });
+  it("parses a Gemini generateContent response", () => {
+    const data = { candidates: [{ content: { parts: [{ text: "Step 1. " }, { text: "Step 2." }] } }] };
+    expect(parseGeminiResponse(data)).toBe("Step 1. Step 2.");
+  });
+  it("calls the Gemini API endpoint with the user's key in the header", async () => {
+    let seenUrl = "";
+    let seenInit: RequestInit | undefined;
+    const fakeFetch = async (url: string, init: RequestInit) => {
+      seenUrl = url;
+      seenInit = init;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: "Aasan jawab." }] } }] }),
+      };
+    };
+    const answer = await explainWithGemini("test-key", "Sawaal?", "Guide text.", "hi", fakeFetch);
+    expect(answer).toBe("Aasan jawab.");
+    expect(seenUrl).toBe(GEMINI_ENDPOINT);
+    expect(seenUrl).toContain("generativelanguage.googleapis.com");
+    expect((seenInit?.headers as Record<string, string>)["x-goog-api-key"]).toBe("test-key");
+  });
+  it("rejects an empty API key without calling the API", async () => {
+    await expect(explainWithGemini("  ", "Sawaal?", "Guide.", "en")).rejects.toThrow("API key");
+  });
+});

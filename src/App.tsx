@@ -9,12 +9,14 @@ import {
   parseChecklist, toggleItem, progressPercent, overallProgress, type ChecklistState,
 } from "./lib/checklist";
 import { CAMPUS_LOCATIONS, findRoute, type RouteResult } from "./lib/routes";
+import { explainWithGemini } from "./lib/gemini";
 
 interface HelpRequest { name: string; location: string; type: string; contact: string; at: string }
 
 const SETTINGS_KEY = "divyasetu-settings";
 const CHECKLIST_KEY = "divyasetu-checklist";
 const HELP_KEY = "divyasetu-help-requests";
+const GEMINI_KEY = "divyasetu-gemini-api-key";
 
 function loadHelp(): HelpRequest[] {
   try {
@@ -35,6 +37,12 @@ export default function App() {
   const [form, setForm] = useState({ name: "", location: "", type: 0, contact: "" });
   const [announce, setAnnounce] = useState("");
   const [listening, setListening] = useState(false);
+  const [geminiKey, setGeminiKey] = useState(() => localStorage.getItem(GEMINI_KEY) ?? "");
+  const [geminiService, setGeminiService] = useState(SERVICES[0]?.id ?? "");
+  const [geminiQuestion, setGeminiQuestion] = useState("");
+  const [geminiAnswer, setGeminiAnswer] = useState("");
+  const [geminiError, setGeminiError] = useState("");
+  const [geminiLoading, setGeminiLoading] = useState(false);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   const lang = settings.language;
@@ -60,6 +68,31 @@ export default function App() {
     window.speechSynthesis.speak(u);
   }
   function stopSpeaking() { window.speechSynthesis?.cancel(); }
+
+  async function askGemini() {
+    const svc = SERVICES.find((x) => x.id === geminiService) ?? SERVICES[0];
+    if (!svc) return;
+    const guideText = [
+      svc.title[lang], svc.summary[lang],
+      `${s.eligibility}: ${svc.eligibility[lang]}`,
+      `${s.steps}:`, ...svc.steps.map((st) => st[lang]),
+      `${s.documents}:`, ...svc.documents.map((d) => d.label[lang]),
+      `${s.where}: ${svc.where[lang]}`,
+    ].join("\n");
+    setGeminiLoading(true);
+    setGeminiError("");
+    setGeminiAnswer("");
+    try {
+      localStorage.setItem(GEMINI_KEY, geminiKey.trim());
+      const answer = await explainWithGemini(geminiKey, geminiQuestion, guideText, lang);
+      setGeminiAnswer(answer);
+      setAnnounce(answer);
+    } catch (err) {
+      setGeminiError(err instanceof Error ? err.message : "Gemini request failed. Please try again.");
+    } finally {
+      setGeminiLoading(false);
+    }
+  }
 
   function startVoiceInput() {
     const w = window as unknown as Record<string, unknown>;
@@ -111,7 +144,7 @@ export default function App() {
           <SettingsBar settings={settings} onChange={setSettings} />
         </div>
         <nav aria-label="Sections" className="mt-4 flex flex-wrap gap-2">
-          {[["#dashboard", s.dashboard], ["#services", s.services], ["#routes", s.routes], ["#help", s.help]].map(([href, label]) => (
+          {[["#dashboard", s.dashboard], ["#services", s.services], ["#gemini", "Gemini se samjhao"], ["#routes", s.routes], ["#help", s.help]].map(([href, label]) => (
             <a key={href} href={href} className="rounded-lg border border-slate-400 px-4 py-2 font-medium">{label}</a>
           ))}
         </nav>
@@ -177,6 +210,65 @@ export default function App() {
                 </article>
               );
             })}
+          </div>
+        </section>
+
+        <section id="gemini" aria-labelledby="gemini-h" className={card}>
+          <h2 id="gemini-h" className="text-2xl font-bold">✨ Gemini se samjhao</h2>
+          <p className="muted mt-1 text-slate-700">
+            {lang === "hi"
+              ? "Kisi bhi guide ke baare me apna sawaal poochho — Google Gemini API use karke DivyaSetu use aasan shabdon me, step-by-step samjhayega. Jawab sun bhi sakte ho."
+              : "Ask any question about a guide — DivyaSetu uses the Google Gemini API to explain it in simple words, step by step. You can also listen to the answer."}
+          </p>
+          <div className="mt-4 grid gap-4">
+            <div>
+              <label htmlFor="gemini-key" className="mb-1 block font-semibold">
+                {lang === "hi" ? "Apni Gemini API key" : "Your Gemini API key"}
+              </label>
+              <input id="gemini-key" className={input} type="password" autoComplete="off"
+                placeholder="AIza…" value={geminiKey}
+                onChange={(e) => setGeminiKey(e.target.value)} />
+              <p className="muted mt-1 text-slate-700">
+                {lang === "hi"
+                  ? "Key sirf tumhare browser me rehti hai aur seedha Google Gemini API ko jaati hai. Free key yahan se milegi: "
+                  : "Your key stays only in your browser and goes directly to the Google Gemini API. Get a free key at: "}
+                <a className="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+                  aistudio.google.com/apikey
+                </a>
+              </p>
+            </div>
+            <div>
+              <label htmlFor="gemini-service" className="mb-1 block font-semibold">{s.services}</label>
+              <select id="gemini-service" className={input} value={geminiService}
+                onChange={(e) => setGeminiService(e.target.value)}>
+                {SERVICES.map((svc) => <option key={svc.id} value={svc.id}>{svc.title[lang]}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="gemini-question" className="mb-1 block font-semibold">
+                {lang === "hi" ? "Tumhara sawaal" : "Your question"}
+              </label>
+              <textarea id="gemini-question" className={input} rows={3}
+                placeholder={lang === "hi" ? "Jaise: UDID card ke liye pehle kya karna hoga?" : "For example: What should I do first for a UDID card?"}
+                value={geminiQuestion} onChange={(e) => setGeminiQuestion(e.target.value)} />
+            </div>
+            <button type="button" className={bigBtn} disabled={geminiLoading} onClick={askGemini}>
+              {geminiLoading
+                ? (lang === "hi" ? "Gemini soch raha hai…" : "Gemini is thinking…")
+                : (lang === "hi" ? "✨ Gemini se samjhao" : "✨ Explain with Gemini")}
+            </button>
+            {geminiError && (
+              <p role="alert" className="rounded-lg border border-red-400 p-3">{geminiError}</p>
+            )}
+            {geminiAnswer && (
+              <div aria-live="polite" className="rounded-lg border border-slate-300 p-4">
+                <h3 className="font-bold">{lang === "hi" ? "Gemini ka jawab" : "Gemini's answer"}</h3>
+                <p className="mt-2 whitespace-pre-wrap">{geminiAnswer}</p>
+                <button type="button" className={`${bigBtn} mt-3`} onClick={() => speak(geminiAnswer)}>
+                  🔊 {s.listen}
+                </button>
+              </div>
+            )}
           </div>
         </section>
 
