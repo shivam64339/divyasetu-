@@ -121,8 +121,8 @@ export default function App() {
   }
 
   const card = "card rounded-3xl bg-white p-6 shadow-lg shadow-slate-200/70 ring-1 ring-slate-200/80 transition hover:shadow-xl";
-  const bigBtn = "min-h-[52px] rounded-2xl bg-gradient-to-r from-blue-700 to-indigo-600 px-6 py-3 font-semibold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-800 hover:to-indigo-700 active:scale-[0.98]";
-  const input = "min-h-[52px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 shadow-sm transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100";
+  const bigBtn = "min-h-[52px] rounded-full bg-gradient-to-r from-blue-700 to-indigo-600 px-6 py-3 font-semibold text-white shadow-md shadow-blue-600/25 transition hover:from-blue-800 hover:to-indigo-700 active:scale-[0.98]";
+  const input = "min-h-[52px] w-full rounded-2xl border border-slate-300 bg-[#f3edf7] px-4 py-3 shadow-sm transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100";
 
   return (
     <div
@@ -136,22 +136,70 @@ export default function App() {
       </a>
       <div aria-live="polite" className="sr-only">{announce}</div>
 
-      <header className="mx-auto max-w-5xl px-4 pt-6"><div className="hero overflow-hidden rounded-[2rem] bg-gradient-to-br from-blue-800 via-indigo-700 to-violet-700 p-6 text-white shadow-xl shadow-indigo-600/25 sm:p-8">
-        <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">DivyaSetu <span lang="hi">दिव्यसेतु</span></h1>
-        <p className="mt-2 text-lg font-medium text-blue-100">{s.tagline}</p>
-        <p className="mt-3 max-w-3xl leading-relaxed text-blue-50">{s.intro}</p>
-        <div className="mt-4">
-          <SettingsBar settings={settings} onChange={setSettings} />
-        </div>
-        <nav aria-label="Sections" className="mt-4 flex flex-wrap gap-2">
-          {[["#dashboard", s.dashboard], ["#services", s.services], ["#gemini", "Gemini se samjhao"], ["#routes", s.routes], ["#help", s.help]].map(([href, label]) => (
-            <a key={href} href={href} className="rounded-full bg-white/15 px-4 py-2 font-semibold text-white ring-1 ring-white/30 backdrop-blur transition hover:bg-white hover:text-indigo-800">{label}</a>
-          ))}
-        </nav>
+      <header className="mx-auto max-w-6xl px-4 pt-6">
+        <div className="hero overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-blue-800 via-indigo-700 to-violet-700 p-6 text-white shadow-2xl shadow-indigo-600/30 sm:p-10">
+          <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.25fr_1fr]">
+            <div>
+              <p className="inline-flex rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold tracking-wide ring-1 ring-white/30">
+                ✨ Build with AI · Google Gemini API
+              </p>
+              <h1 className="mt-5 text-5xl font-black leading-[1.05] tracking-tight sm:text-6xl">
+                DivyaSetu <span lang="hi" className="block text-4xl font-extrabold text-blue-200 sm:text-5xl">दिव्यसेतु</span>
+              </h1>
+              <p className="mt-4 text-xl font-medium text-blue-100">{s.tagline}</p>
+              <p className="mt-3 max-w-2xl leading-relaxed text-blue-50">{s.intro}</p>
+              <div className="mt-6">
+                <SettingsBar settings={settings} onChange={setSettings} />
+              </div>
+              <nav aria-label="Sections" className="mt-5 flex flex-wrap gap-2">
+                {[["#dashboard", s.dashboard], ["#services", s.services], ["#gemini", "Gemini se samjhao"], ["#routes", s.routes], ["#help", s.help]].map(([href, label]) => (
+                  <a key={href} href={href} className="rounded-full bg-white/15 px-4 py-2 font-semibold text-white ring-1 ring-white/30 backdrop-blur transition hover:bg-white hover:text-indigo-800">{label}</a>
+                ))}
+              </nav>
+            </div>
+            <div className="preview-card rounded-[2rem] bg-white p-5 text-slate-900 shadow-2xl" aria-hidden="true">
+              <div className="flex items-center justify-between">
+                <p className="font-extrabold">UDID Card Application</p>
+                <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800">हिंदी + English</span>
+              </div>
+              <div className="mt-4 space-y-3">
+                {[["Photo", true], ["Aadhaar / ID proof", true], ["Disability certificate", false]].map(([label, done]) => (
+                  <div key={label as string} className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
+                    <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${done ? "bg-emerald-600 text-white" : "bg-white text-slate-400 ring-1 ring-slate-300"}`}>{done ? "✓" : ""}</span>
+                    <span className="font-medium">{label}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 p-4 ring-1 ring-indigo-100">
+                <p className="text-sm font-extrabold text-indigo-900">✨ Gemini se samjhao</p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                  “Pehle documents ready karo, phir online apply karo — main step-by-step samjhata hoon.”
+                </p>
+              </div>
+              <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
+                <span className="rounded-full bg-blue-100 px-3 py-1 text-blue-900">♿ Step-free route</span>
+                <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-900">🔊 Voice readout</span>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main id="main" className="mx-auto max-w-5xl space-y-8 px-4 py-8">
+      <main id="main" className="mx-auto max-w-6xl space-y-8 px-4 py-8">
+        <section aria-label="Highlights" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["🌐", lang === "hi" ? "हिंदी + English" : "Hindi + English", lang === "hi" ? "Har guide dono bhashaon me" : "Every guide in both languages"],
+            ["🔊", lang === "hi" ? "Voice readout" : "Voice readout", lang === "hi" ? "Suno, padhne ki majboori nahi" : "Listen instead of reading"],
+            ["♿", lang === "hi" ? "Step-free routes" : "Step-free routes", lang === "hi" ? "Ramp aur lift wala rasta pehle" : "Ramps and lifts first, always"],
+            ["✨", "Gemini se samjhao", lang === "hi" ? "Gemini API aasan shabdon me samjhaye" : "Gemini API explains in simple words"],
+          ].map(([icon, title, body]) => (
+            <div key={title} className="card rounded-[1.75rem] bg-white p-5 shadow-md shadow-slate-200/70 ring-1 ring-slate-200/80 transition hover:-translate-y-1 hover:shadow-xl">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-2xl">{icon}</div>
+              <h2 className="mt-3 text-lg font-extrabold text-slate-900">{title}</h2>
+              <p className="muted mt-1 text-slate-600">{body}</p>
+            </div>
+          ))}
+        </section>
         <section id="dashboard" aria-labelledby="dashboard-h" className={card}>
           <h2 id="dashboard-h" className="text-2xl font-extrabold tracking-tight text-slate-900">{s.dashboard}</h2>
           <p className="mt-3">
@@ -386,7 +434,7 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="mx-auto max-w-5xl px-4 pb-10">
+      <footer className="mx-auto max-w-6xl px-4 pb-10">
         <p className="muted text-slate-700">{s.footer}</p>
       </footer>
     </div>

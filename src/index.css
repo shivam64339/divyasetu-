@@ -53,3 +53,16 @@ h2 { letter-spacing: -0.02em; }
   animation: none !important; transition: none !important; scroll-behavior: auto !important;
 }
 html { scroll-behavior: smooth; }
+
+/* Material Design 3 inspired polish: tonal surfaces, pill controls, large radii */
+body { letter-spacing: 0.01em; }
+.card { border-radius: 28px; }
+button { border-radius: 9999px; }
+#services > div { display: grid; gap: 1.25rem; }
+@media (min-width: 1024px) {
+  #services > div { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+#services article { height: 100%; }
+.preview-card { transform: rotate(1.5deg); }
+[data-motion="reduced"] .preview-card { transform: none; }
+[data-contrast="high"] .preview-card { background: #000; color: #fff; border: 2px solid #fff; transform: none; }
